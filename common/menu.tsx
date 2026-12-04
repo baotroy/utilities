@@ -315,6 +315,12 @@ const menus: menuProps[] = [
         breadcrumbUseLabel: true,
       },
       {
+        label: "JSON to Diagram",
+        href: "/dev/json-diagram",
+        icon: null,
+        breadcrumbUseLabel: true,
+      },
+      {
         label: "JSONPath Tester",
         href: "/dev/json-path",
         icon: null,

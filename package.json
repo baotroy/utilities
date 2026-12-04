@@ -22,7 +22,7 @@
     "test": "jest"
   },
   "dependencies": {
-    "@next/third-parties": "^16.0.0",
+    "@next/third-parties": "^16.5.0",
     "@prantlf/jsonlint": "^16.1.0",
     "@tailwindcss/postcss": "4.3.3",
     "@types/react": "^19.0.0",
@@ -34,14 +34,14 @@
     "bufferutil": "^4.0.8",
     "clsx": "^2.0.0",
     "dayjs": "^1.11.10",
-    "eslint-config-next": "^16.0.0",
+    "eslint-config-next": "^16.5.0",
     "ethers": "^6.11.1",
     "fraction.js": "^4.3.7",
-    "glob": "^13.0.6",
+    "glob": "^14.0.7",
     "js-yaml": "4.3.2",
     "jsonpath-plus": "^11.3.0",
     "jsqr": "^1.4.0",
-    "next": "16.4.2",
+    "next": "16.5.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-ace": "^14.0.0",
@@ -70,14 +70,22 @@
     "utf-8-validate": "^5.0.10"
   },
   "overrides": {
-    "fast-uri": "3.1.8",
+    "fast-uri": "3.1.9",
     "form-data": "4.0.6",
     "js-yaml": "4.3.2",
     "sharp": "0.35.5",
     "source-map-js": "1.2.2",
     "browserslist": "4.29.3",
     "brace-expansion": "5.0.12",
-    "ws": "8.22.0",
-    "zod": "4.6.7"
+    "ws": "8.23.1",
+    "zod": "4.6.7",
+    "@prantlf/jsonlint": {
+      "ajv": "8.20.0",
+      "diff": "8.0.4"
+    },
+    "glob": "$glob",
+    "test-exclude": {
+      "minimatch": "11.0.10"
+    }
   }
 }

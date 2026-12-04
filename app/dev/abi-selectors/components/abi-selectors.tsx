@@ -3,6 +3,7 @@ import Breadcrumb from "@/components/Breadcrumbs/Breadcrumb";
 import Button from "@/components/Input/Button";
 import TextArea from "@/components/Input/TextArea";
 import { copyToClipboard } from "@/common/utils";
+import { parseJsonLike } from "@/common/jsonLike";
 import { FC, useState } from "react";
 import toast from "react-hot-toast";
 import { MdContentCopy } from "react-icons/md";
@@ -62,9 +63,10 @@ const SAMPLE_ABI = JSON.stringify(
   2
 );
 
-// Accepts a plain ABI array or a compiler artifact ({ "abi": [...] })
+// Accepts a plain ABI array or a compiler artifact ({ "abi": [...] }), as JSON
+// or as a JS object literal copied from code
 function extractSelectors(text: string): Result {
-  const parsed = JSON.parse(text);
+  const parsed = parseJsonLike(text);
   const abi = Array.isArray(parsed) ? parsed : parsed?.abi;
   if (!Array.isArray(abi)) throw new Error("Not an ABI");
 

@@ -1,5 +1,6 @@
 import { Abi, AbiEvent, decodeEventLog, Hex, parseAbiItem, toEventSelector } from "viem";
 import { formatParamType, lookupSignatures, shortError } from "@/common/evmTools";
+import { parseJsonLike } from "@/common/jsonLike";
 
 export interface RawLog {
   address?: string;
@@ -40,7 +41,7 @@ export function parseTopics(text: string): Hex[] {
 
 /** Accept one log object or an array of logs (e.g. receipt.logs). */
 export function parseLogJson(text: string): RawLog[] {
-  const json = JSON.parse(text);
+  const json = parseJsonLike(text);
   const list = Array.isArray(json) ? json : Array.isArray(json?.logs) ? json.logs : [json];
   return list.map((l: { address?: string; topics?: string[]; data?: string; logIndex?: string | number }) => {
     if (!Array.isArray(l?.topics)) throw new Error("Each log needs a topics array");

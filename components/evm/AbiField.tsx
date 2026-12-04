@@ -22,7 +22,7 @@ const AbiField: FC<{
   error,
   rows = 6,
   label = "ABI",
-  hint = "(JSON ABI, a build artifact, or one signature per line)",
+  hint = "(JSON ABI or JS object from code, a build artifact, or one signature per line)",
   placeholder = '[{"type":"function","name":"transfer",...}]\nor\nfunction transfer(address to, uint256 amount)',
 }) => {
   const [library, setLibrary] = useState<SavedAbi[]>([]);

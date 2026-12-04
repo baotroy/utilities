@@ -377,7 +377,7 @@ const EvmTransactionSimulatorComponent = () => {
             <TextArea rows={4} value={data} onChange={(e) => setData(e.target.value)} placeholder="0x…" additionalClass="w-full font-mono text-xs break-all" />
           </Field>
 
-          <Field label="ABI" hint="(optional: JSON ABI or one signature per line; without it, names come from the 4byte signature database)">
+          <Field label="ABI" hint="(optional: JSON ABI, JS object from code, or one signature per line; without it, names come from the 4byte signature database)">
             <TextArea
               rows={3}
               value={abiText}

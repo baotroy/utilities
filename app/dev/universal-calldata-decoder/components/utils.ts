@@ -1,4 +1,5 @@
 import { FunctionFragment, Interface, ParamType } from "ethers";
+import { looksLikeJsObject, parseJsonLike } from "@/common/jsonLike";
 import { IDecodedParam, IDecodeResult, IFunctionFragement } from "./type";
 
 const signatureDataApi = process.env.NEXT_PUBLIC_SIGNATURE_DATA_API;
@@ -167,8 +168,8 @@ export function parseAbi(text?: string): Interface | null {
   if (!input) return null;
   try {
     let source: any;
-    if (input.startsWith("[") || input.startsWith("{")) {
-      const json = JSON.parse(input);
+    if (looksLikeJsObject(input)) {
+      const json = parseJsonLike(input);
       source = Array.isArray(json) ? json : json?.abi;
       if (!Array.isArray(source)) throw new Error("no abi");
     } else {
@@ -187,7 +188,7 @@ export function parseAbi(text?: string): Interface | null {
   } catch {
     throw new DecodeError(
       "abi",
-      'The ABI is not valid. Use a JSON ABI array or lines like "function transfer(address to, uint256 amount)".'
+      'The ABI is not valid. Use a JSON ABI array (or a JS object copied from code) or lines like "function transfer(address to, uint256 amount)".'
     );
   }
 }

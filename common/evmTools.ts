@@ -15,6 +15,7 @@ import {
   PublicClient,
   stringToHex,
 } from "viem";
+import { looksLikeJsObject, parseJsonLike } from "./jsonLike";
 
 // ---------------------------------------------------------------------------
 // Chains (public RPCs, no API key)
@@ -48,15 +49,16 @@ export const getClient = (rpc: string): PublicClient =>
 const KIND_PREFIX = /^(function|event|error|constructor|fallback|receive|struct)\b/;
 
 /**
- * Parse an ABI given as JSON (an array, or an object with an `abi` field such
+ * Parse an ABI given as JSON or a JS object literal copied from code (an array,
+ * or an object with an `abi` field such
  * as a Hardhat/Foundry artifact) or as human-readable signatures, one per
  * line. Lines without a kind keyword are treated as functions.
  */
 export function parseAbiText(text: string): Abi {
   const trimmed = text.trim();
   if (!trimmed) return [];
-  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
-    const json = JSON.parse(trimmed);
+  if (looksLikeJsObject(trimmed)) {
+    const json = parseJsonLike(trimmed);
     const abi = Array.isArray(json) ? json : json.abi;
     if (!Array.isArray(abi)) throw new Error("JSON has no ABI array");
     return abi as Abi;

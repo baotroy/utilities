@@ -1,4 +1,5 @@
 import type { Abi, AbiEvent, AbiFunction, Hex } from "viem";
+import { looksLikeJsObject, parseJsonLike } from "@/common/jsonLike";
 import { formatAbiItem } from "viem/utils";
 import {
   decodeErrorResult,
@@ -674,11 +675,13 @@ export async function fetchTransaction(rpc: string, hash: string) {
 export function parseUserAbi(text: string): Abi | undefined {
   const t = text.trim();
   if (!t) return undefined;
-  try {
-    const json = JSON.parse(t);
+  if (looksLikeJsObject(t)) {
+    // JSON, or a JS object literal copied from code
+    const json = parseJsonLike(t);
     if (Array.isArray(json)) return json as Abi;
     if (Array.isArray(json?.abi)) return json.abi as Abi;
-  } catch {}
+    throw new Error("JSON has no ABI array");
+  }
   // Human readable: one signature per line
   const lines = t
     .split("\n")

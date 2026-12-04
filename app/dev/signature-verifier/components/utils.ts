@@ -11,6 +11,7 @@ import {
   TypedDataDefinition,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { parseJsonLike } from "@/common/jsonLike";
 
 export type SigMode = "message" | "typed" | "hash";
 
@@ -52,7 +53,7 @@ export const SAMPLE_TYPED = JSON.stringify(
 
 /** Parse eth_signTypedData_v4 JSON into what viem expects. */
 export function parseTypedData(text: string): TypedDataDefinition {
-  const json = JSON.parse(text);
+  const json = parseJsonLike(text);
   if (!json?.types || !json?.primaryType || !json?.message) {
     throw new Error("Typed data needs types, primaryType, domain and message");
   }

@@ -22,79 +22,92 @@ const algorithmDescriptions: Record<Algorithm, string> = {
   [Algorithm.PLAIN]: "Plain text - not recommended",
 };
 
-// Generate random salt
+// Generate random salt (Web Crypto: works in the browser without Node polyfills)
+const SALT_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./";
 function generateSalt(length: number = 8): string {
-  const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./";
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
   let salt = "";
-  const bytes = crypto.randomBytes(length);
   for (let i = 0; i < length; i++) {
-    salt += chars[bytes[i] % chars.length];
+    salt += SALT_CHARS[bytes[i] % SALT_CHARS.length]; // 64 chars: no modulo bias
   }
   return salt;
 }
 
+// Pure MD5 over bytes. The browser polyfill of Node's crypto (hash-base) rejects
+// Uint8Array input and Buffer is not a browser global, so APR1 used to throw
+// inside the effect and no htpasswd line was shown.
+const MD5_S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+const MD5_K = Array.from({ length: 64 }, (_, i) =>
+  Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0
+);
+function md5(data: Uint8Array): Uint8Array {
+  const len = data.length;
+  const padded = new Uint8Array(((len + 8) >> 6) * 64 + 64);
+  padded.set(data);
+  padded[len] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(padded.length - 8, (len * 8) >>> 0, true);
+  view.setUint32(padded.length - 4, Math.floor(len / 0x20000000), true);
+
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  const m = new Uint32Array(16);
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let j = 0; j < 16; j++) m[j] = view.getUint32(off + j * 4, true);
+    let a = a0, b = b0, c = c0, d = d0;
+    for (let i = 0; i < 64; i++) {
+      let f: number, g: number;
+      if (i < 16) { f = (b & c) | (~b & d); g = i; }
+      else if (i < 32) { f = (d & b) | (~d & c); g = (5 * i + 1) % 16; }
+      else if (i < 48) { f = b ^ c ^ d; g = (3 * i + 5) % 16; }
+      else { f = c ^ (b | ~d); g = (7 * i) % 16; }
+      const s = MD5_S[(i >> 4) * 4 + (i % 4)];
+      const t = (a + f + MD5_K[i] + m[g]) >>> 0;
+      a = d; d = c; c = b;
+      b = (b + ((t << s) | (t >>> (32 - s)))) >>> 0;
+    }
+    a0 = (a0 + a) >>> 0; b0 = (b0 + b) >>> 0; c0 = (c0 + c) >>> 0; d0 = (d0 + d) >>> 0;
+  }
+  const out = new Uint8Array(16);
+  const ov = new DataView(out.buffer);
+  [a0, b0, c0, d0].forEach((v, i) => ov.setUint32(i * 4, v, true));
+  return out;
+}
+
+function concatBytes(...parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
 // APR1-MD5 algorithm (Apache htpasswd compatible)
-function apr1Md5(passwordStr: string): string {
-  const salt = generateSalt(8);
-  // Work on UTF-8 bytes: the algorithm uses the byte length of the password,
-  // so string length gave wrong hashes for non-ASCII passwords
-  const password = Buffer.from(passwordStr, "utf8");
+function apr1Md5(passwordStr: string, saltStr: string = generateSalt(8)): string {
+  const enc = new TextEncoder();
+  // UTF-8 bytes: the algorithm uses the byte length of the password
+  const password = enc.encode(passwordStr);
+  const salt = enc.encode(saltStr.slice(0, 8));
+  const magic = enc.encode("$apr1$");
 
-  // APR1-MD5 algorithm implementation
-  const apr1Magic = "$apr1$";
-
-  // Initial hash: password + magic + salt
-  let ctx = crypto.createHash("md5");
-  ctx.update(password);
-  ctx.update(apr1Magic);
-  ctx.update(salt);
-
-  // Alternate hash: password + salt + password
-  let ctx1 = crypto.createHash("md5");
-  ctx1.update(password);
-  ctx1.update(salt);
-  ctx1.update(password);
-  let final = ctx1.digest();
-
-  // Add alternate hash bytes
+  const alt = md5(concatBytes(password, salt, password));
+  const parts: Uint8Array[] = [password, magic, salt];
   for (let pl = password.length; pl > 0; pl -= 16) {
-    ctx.update(new Uint8Array(final.buffer, final.byteOffset, pl > 16 ? 16 : pl));
+    parts.push(alt.subarray(0, pl > 16 ? 16 : pl));
   }
-
-  // Add password bits
   for (let i = password.length; i !== 0; i >>= 1) {
-    if (i & 1) {
-      ctx.update(new Uint8Array([0]));
-    } else {
-      ctx.update(password.subarray(0, 1));
-    }
+    parts.push(i & 1 ? new Uint8Array([0]) : password.subarray(0, 1));
   }
+  let final = md5(concatBytes(...parts));
 
-  final = ctx.digest();
-
-  // 1000 iterations
   for (let i = 0; i < 1000; i++) {
-    ctx1 = crypto.createHash("md5");
-    if (i & 1) {
-      ctx1.update(password);
-    } else {
-      ctx1.update(new Uint8Array(final.buffer, final.byteOffset, final.length));
-    }
-    if (i % 3) {
-      ctx1.update(salt);
-    }
-    if (i % 7) {
-      ctx1.update(password);
-    }
-    if (i & 1) {
-      ctx1.update(new Uint8Array(final.buffer, final.byteOffset, final.length));
-    } else {
-      ctx1.update(password);
-    }
-    final = ctx1.digest();
+    const p: Uint8Array[] = [];
+    p.push(i & 1 ? password : final);
+    if (i % 3) p.push(salt);
+    if (i % 7) p.push(password);
+    p.push(i & 1 ? final : password);
+    final = md5(concatBytes(...p));
   }
 
-  // Custom base64 encoding for APR1
   const itoa64 = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
   const to64 = (v: number, n: number): string => {
     let s = "";
@@ -113,7 +126,7 @@ function apr1Md5(passwordStr: string): string {
   result += to64((final[4] << 16) | (final[10] << 8) | final[5], 4);
   result += to64(final[11], 2);
 
-  return `${apr1Magic}${salt}$${result}`;
+  return `$apr1$${saltStr.slice(0, 8)}$${result}`;
 }
 
 // bcrypt hash
@@ -160,6 +173,7 @@ export default function HttpBasicAuthenticationComponent() {
     // Debounce: bcrypt (cost 10) takes ~100ms and used to run on every keystroke
     const timer = setTimeout(() => {
       let hash = "";
+      try {
       switch (sltAlgorithm) {
         case Algorithm.APR1:
           hash = apr1Md5(password);
@@ -176,6 +190,13 @@ export default function HttpBasicAuthenticationComponent() {
         case Algorithm.PLAIN:
           hash = password;
           break;
+      }
+      } catch (e) {
+        // Never leave the previous algorithm's hash on screen
+        console.error(e);
+        setHtpasswd("");
+        setNginxConfig("");
+        return;
       }
       setHtpasswd(`${username}:${hash}`);
 

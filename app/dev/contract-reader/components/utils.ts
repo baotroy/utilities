@@ -139,15 +139,31 @@ export async function readFunction(opts: {
   }
 }
 
-/** Verified ABI from Sourcify (full or partial match), no API key. */
-export async function fetchSourcifyAbi(chainId: number, address: string): Promise<Abi> {
+/** Function descriptions from NatSpec, keyed by signature, e.g. "balanceOf(address)". */
+export type FunctionDocs = Record<string, string>;
+
+type NatSpec = { methods?: Record<string, { notice?: string; details?: string }> };
+
+/** Merge userdoc notices and devdoc details into one description per function. */
+export function docsFromNatSpec(userdoc?: NatSpec, devdoc?: NatSpec): FunctionDocs {
+  const out: FunctionDocs = {};
+  const sigs = new Set([...Object.keys(userdoc?.methods || {}), ...Object.keys(devdoc?.methods || {})]);
+  sigs.forEach((sig) => {
+    const parts = [userdoc?.methods?.[sig]?.notice, devdoc?.methods?.[sig]?.details].filter(Boolean) as string[];
+    if (parts.length) out[sig] = Array.from(new Set(parts.map((p) => p.trim()))).join(" ");
+  });
+  return out;
+}
+
+/** Verified ABI and NatSpec docs from Sourcify (full or partial match), no API key. */
+export async function fetchSourcifyAbi(chainId: number, address: string): Promise<{ abi: Abi; docs: FunctionDocs }> {
   const addr = getAddress(address.trim().toLowerCase());
-  const res = await fetch(`https://sourcify.dev/server/v2/contract/${chainId}/${addr}?fields=abi`);
+  const res = await fetch(`https://sourcify.dev/server/v2/contract/${chainId}/${addr}?fields=abi,userdoc,devdoc`);
   if (res.status === 404) throw new Error("This contract is not verified on Sourcify for this chain");
   if (!res.ok) throw new Error(`Sourcify answered HTTP ${res.status}`);
   const json = await res.json();
   if (!Array.isArray(json?.abi)) throw new Error("Sourcify returned no ABI");
-  return json.abi as Abi;
+  return { abi: json.abi as Abi, docs: docsFromNatSpec(json.userdoc, json.devdoc) };
 }
 
 /** UTC and local time for a unix timestamp. */

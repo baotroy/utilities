@@ -65,6 +65,7 @@ const KEYWORDS: Record<string, string> = {
   "/dev/signature-verifier": "signature sign verify recover ecrecover eip712 eip191 personal sign typed data permit eth web3 chu ky xac minh",
   "/dev/address-tools": "address checksum eip55 create create2 ens deploy contract eth web3 ethereum dia chi",
   "/dev/storage-slot-reader": "storage slot getstorageat mapping proxy eip1967 implementation erc7201 eth web3 solidity",
+  "/dev/contract-reader": "read contract call view pure function eth_call block number latest historical archive abi sourcify eth web3 solidity doc hop dong",
   "/dev/yaml-json-converter": "yaml yml toml json convert config chuyen doi",
   "/dev/url-encoder": "url uri encode decode percent query string parse parameters link ma hoa",
   "/dev/json-diagram": "json crack graph tree visualize visualizer viewer node chart diagram so do bieu do cay truc quan hoa",

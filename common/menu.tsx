@@ -303,6 +303,11 @@ const menus: menuProps[] = [
         icon: null,
       },
       {
+        label: "Contract Reader",
+        href: "/dev/contract-reader",
+        icon: null,
+      },
+      {
         label: "YAML / TOML / JSON Converter",
         href: "/dev/yaml-json-converter",
         icon: null,

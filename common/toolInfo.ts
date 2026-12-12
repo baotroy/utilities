@@ -63,6 +63,7 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
   "/dev/signature-verifier": "Recover and check the signer of a personal_sign, EIP-712 or raw-hash signature.",
   "/dev/address-tools": "Checksum addresses, predict CREATE and CREATE2 addresses, resolve ENS names.",
   "/dev/storage-slot-reader": "Compute storage slots for mappings and arrays and read them from the chain.",
+  "/dev/contract-reader": "Call a contract function at the latest block, a block number, or a date and time.",
   "/dev/yaml-json-converter": "Convert between YAML, TOML and JSON.",
   "/dev/url-encoder": "Percent-encode or decode text, and split a URL into its parts and parameters.",
   "/dev/json-diagram": "See JSON as an interactive graph of linked cards: pan, zoom, fold and export as PNG or SVG.",
